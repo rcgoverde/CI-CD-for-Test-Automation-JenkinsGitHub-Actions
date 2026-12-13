@@ -27,7 +27,7 @@ const DeleteBugButton: React.FC<DeleteBugButtonProps> = ({ bugId, onDelete }) =>
             onClick={handleDelete}
             className="text-red-600 hover:text-red-900"
         >
-            DeleteXXX
+            Delete
         </button>
     );
 };
