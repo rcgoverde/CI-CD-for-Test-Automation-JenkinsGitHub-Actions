@@ -1,12 +1,24 @@
 pipeline {
     agent any
+
+    tools {
+        nodejs 'nodejs'
+    }
+
     stages {
-        stage ('Hello') {
+        stage('Frontend Unit Tests') {
             steps {
-                echo 'Hello World'
-                sh 'echo "HELLO Jenkins"'
-                sh 'date'
+                dir('bugtracker-frontend') {
+                    sh 'npm ci'
+                    sh 'npm test'
+                }
             }
+        }
+    }
+
+    post {
+        always {
+            junit 'bugtracker-frontend/test-results.xml'
         }
     }
 }
