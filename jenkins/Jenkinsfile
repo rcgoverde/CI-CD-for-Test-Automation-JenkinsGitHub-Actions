@@ -41,6 +41,14 @@ pipeline {
                 reportFiles: 'coverage.html',
                 reportName: 'Backend Code Coverage'
             ])
+            publishHTML([
+                allowMissing: false,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'bugtracker-frontend/coverage',
+                reportFiles: 'index.html',
+                reportName: 'Frontend Code Coverage'
+            ])
         }
     }
 }
