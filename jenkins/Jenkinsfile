@@ -7,24 +7,53 @@ pipeline {
     }
 
     stages {
-        stage('Frontend Unit Tests') {
-            steps {
-                dir('bugtracker-frontend') {
-                    sh 'npm ci'
-                    sh 'npm test'
+        stage('Execute Unit Tests') {
+            parallel {
+                stage('Frontend Unit Tests') {
+                    steps {
+                        dir('bugtracker-frontend') {
+                            sh 'npm ci'
+                            sh 'npm test'
+                        }
+                    }
+                    post {
+                        always {
+                            publishHTML([
+                                allowMissing: false,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'bugtracker-frontend/coverage',
+                                reportFiles: 'index.html',
+                                reportName: 'Frontend Code Coverage'
+                            ])
+                        }
+                    }
                 }
-            }
-        }
 
-        stage('Backend Unit Tests') {
-            steps {
-                dir('bugtracker-backend') {
-                    sh 'go install github.com/jstemmer/go-junit-report/v2@latest'
-                    sh 'go test ./... -v | $(go env GOPATH)/bin/go-junit-report -set-exit-code > test-results.xml'
-                    sh 'go test ./... -coverprofile=coverage.out'
-                    sh 'go tool cover -html=coverage.out -o coverage.html'
-                    sh 'mkdir -p reports'
-                    sh 'mv coverage.html reports/'
+                stage('Backend Unit Tests') {
+                    steps {
+                        dir('bugtracker-backend') {
+                            sh 'go install github.com/jstemmer/go-junit-report/v2@latest'
+                            sh 'go test ./... -v | $(go env GOPATH)/bin/go-junit-report -set-exit-code > test-results.xml'
+                            sh 'go test ./... -coverprofile=coverage.out'
+                            sh 'go tool cover -html=coverage.out -o coverage.html'
+                            sh 'mkdir -p reports'
+                            sh 'mv coverage.html reports/'
+                        }
+                    }
+                    post {
+                        always {
+                            junit '**/test-results.xml'
+                            publishHTML([
+                                allowMissing: false,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'bugtracker-backend/reports',
+                                reportFiles: 'coverage.html',
+                                reportName: 'Backend Code Coverage'
+                            ])
+                        }
+                    }
                 }
             }
         }
@@ -32,23 +61,7 @@ pipeline {
 
     post {
         always {
-            junit '**/test-results.xml'
-            publishHTML([
-                allowMissing: false,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'bugtracker-backend/reports',
-                reportFiles: 'coverage.html',
-                reportName: 'Backend Code Coverage'
-            ])
-            publishHTML([
-                allowMissing: false,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'bugtracker-frontend/coverage',
-                reportFiles: 'index.html',
-                reportName: 'Frontend Code Coverage'
-            ])
+            cleanWs()
         }
     }
 }
